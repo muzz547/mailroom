@@ -1,0 +1,15 @@
+[project]
+name = "mailroom"
+version = "0.1.0"
+description = "Mailroom: a learning project for Programming Fundamentals (Agent Factory, Chapter 13)"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+]
+
+[tool.pyright]
+typeCheckingMode = "strict"
