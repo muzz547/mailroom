@@ -1,4 +1,4 @@
-# mailroom.py — the real logic. check.py tests these functions.
+# mailroom.py — the real logic. checks.py tests these functions.
 #
 # Column positions in data/subscribers.csv (counting from 0):
 #   0 first_name, 1 last_name, 2 email, 3 group, 4 joined_on, 5 consent
@@ -38,3 +38,14 @@ def count_group(text: str, group: str) -> int:
         if fields[GROUP_COLUMN] == group:
             group_count = group_count + 1
     return group_count
+
+
+def subscriber_report(text: str) -> str:
+    # The groups are listed by hand, in alphabetical order, so the report's order
+    # never changes. A new group in the file will NOT appear until it is added here.
+    groups: list[str] = ["daily-drinkers", "gift-buyers", "tea-curious"]
+    # str() turns the int count into text so it can be joined with "+".
+    report: str = str(count_emails(text)) + " subscribers"
+    for group in groups:
+        report = report + "\n" + group + ": " + str(count_group(text, group))
+    return report

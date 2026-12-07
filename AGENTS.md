@@ -29,7 +29,7 @@ Record each decision in section 7 as it is made. Do not invent features.
 | 13.5 | Two conditions, empty values, while loops | `and` / `or`, empty values (`""`, `[]`, `None`, `0`), `while` loops and what makes them stop |
 | 13.6 | Functions: the signature is the contract | `def`, parameters, type-hinted signatures, `return`, a one-`assert` test per function |
 | 13.7 | Lists and dictionaries | lists, indexing from 0, `dict[str, str]`, records (dict with named fields), missing keys (`KeyError`, `.get()` with a default), `IndexError`, case-sensitive keys, `sorted()` / `.sort()` with `key=lambda ...` and `reverse=True` |
-| Session 2026-12-06 | Reading the subscriber file (ahead of 13.8) | `open(path, encoding="utf-8")` inside `with`, `.read()` (whole file as one `str`), `.strip()`, `.split("\n")` / `.split(",")` into a `list[str]`, `from module import name`, tests written before the code (plain `assert`s in `check.py`), `NameError` when a name isn't defined yet |
+| Session 2026-12-06 | Reading the subscriber file (ahead of 13.8) | `open(path, encoding="utf-8")` inside `with`, `.read()` (whole file as one `str`), `.strip()`, `.split("\n")` / `.split(",")` into a `list[str]`, `from module import name`, tests written before the code (plain `assert`s in `checks.py`), `NameError` when a name isn't defined yet |
 
 > Note: the 2026-12-06 concepts were written by the agent at the learner's request ("write it now")
 > and explained afterwards, not taught step by step first. Treat them as **introduced, still
@@ -89,12 +89,12 @@ Teaching rules for agents:
 
 ```bash
 uv run python main.py     # run the program
-uv run python check.py    # run the tests (must print "All 3 tests passed.")
+uv run python checks.py   # run the tests (must print "All 4 tests passed.")
 uv run pyright            # type-check (must show 0 errors)
 uv add <package>          # add a dependency — ask the learner first
 ```
 
-Before any commit: `uv run python main.py` runs, `uv run python check.py` passes, and
+Before any commit: `uv run python main.py` runs, `uv run python checks.py` passes, and
 `uv run pyright` shows 0 errors.
 
 ## 6. Code conventions
@@ -104,10 +104,10 @@ Before any commit: `uv run python main.py` runs, `uv run python check.py` passes
 - Use `.get(key, default)` when a key may be missing; use `d[key]` only when a missing key
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
-- File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `check.py`, which imports
+- File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `checks.py`, which imports
   from `mailroom.py`. `main.py` is still the program's entry point. Don't add more files without
   asking the learner.
-- Write the test first (in `check.py`), see it fail, then write the code in `mailroom.py`.
+- Write the test first (in `checks.py`), see it fail, then write the code in `mailroom.py`.
 
 ## 7. Project log and decisions
 
@@ -121,6 +121,11 @@ Before any commit: `uv run python main.py` runs, `uv run python check.py` passes
 - 2026-12-06 — Known gap, not yet decided: a row with an empty email but a group is counted by
   `count_group` but not by `count_emails`, with no warning. The learner decides what Mailroom
   should do with subscribers who have no email; that decision becomes the next test.
+- 2026-12-06 — Learner renamed the test file `check.py` → `checks.py`.
+- 2026-12-07 — Report feature, tests first: test 4 expects `subscriber_report` to return
+  "24 subscribers" then one `group: count` line per group (groups listed by hand, alphabetical).
+  `main.py` now prints that report (the old greeting was removed). `uv run mailroom.py subscribers`
+  as a command is not built: it needs `sys.argv`, not yet taught.
 
 ## 8. Git
 
