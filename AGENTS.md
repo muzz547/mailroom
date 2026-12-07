@@ -30,10 +30,16 @@ Record each decision in section 7 as it is made. Do not invent features.
 | 13.6 | Functions: the signature is the contract | `def`, parameters, type-hinted signatures, `return`, a one-`assert` test per function |
 | 13.7 | Lists and dictionaries | lists, indexing from 0, `dict[str, str]`, records (dict with named fields), missing keys (`KeyError`, `.get()` with a default), `IndexError`, case-sensitive keys, `sorted()` / `.sort()` with `key=lambda ...` and `reverse=True` |
 | Session 2026-12-06 | Reading the subscriber file (ahead of 13.8) | `open(path, encoding="utf-8")` inside `with`, `.read()` (whole file as one `str`), `.strip()`, `.split("\n")` / `.split(",")` into a `list[str]`, `from module import name`, tests written before the code (plain `assert`s in `checks.py`), `NameError` when a name isn't defined yet |
+| Session 2026-12-07 | Command-line words (taught with PRIMM) | `from sys import argv` (a `list[str]`: `argv[0]` is the file name exactly as typed, the rest are the typed words, always text), `len()` of a list, checking the item count instead of the file name, an import runs the whole imported file, `__name__` (`"__main__"` when run, the file name without `.py` when imported), `if __name__ == "__main__":`, `ImportError` when importing a name that doesn't exist yet |
 
 > Note: the 2026-12-06 concepts were written by the agent at the learner's request ("write it now")
 > and explained afterwards, not taught step by step first. Treat them as **introduced, still
 > being practised**: use them, but check understanding (predict / explain back) when they appear.
+
+> Note: on 2026-12-07 the learner predicted every `argv` and `len()` run correctly. `__name__`
+> took several tries: they twice confused it with the functions inside the file, then explained
+> it back correctly ("run its code when run, but skip it when imported"). They skipped writing
+> the `len()` check themselves. Revisit both with a quick predict before relying on them.
 
 **Not yet covered (do NOT use without teaching first):**
 13.8 the rest of reading files (invisible characters such as `\r` and the BOM, reading line by line) ·
@@ -42,7 +48,7 @@ Record each decision in section 7 as it is made. Do not invent features.
 Chapter 14: classes/objects, dataclasses, async · Chapter 15: full testing, PRs, code review.
 Also not covered: imports beyond `from module import name` between our own files, packages,
 slicing (`lines[1:]`), `try`/`except`, comprehensions,
-f-strings beyond simple use, `__name__ == "__main__"`, exceptions you raise yourself, decorators,
+f-strings beyond simple use, exceptions you raise yourself, decorators,
 generators, third-party libraries.
 
 ## 3. The hard rule: concepts gate
@@ -88,10 +94,11 @@ Teaching rules for agents:
 - Linter (ruff) and test runner (pytest) are **not** set up yet — they arrive with later lessons.
 
 ```bash
-uv run python main.py     # run the program
-uv run python checks.py   # run the tests (must print "All 4 tests passed.")
-uv run pyright            # type-check (must show 0 errors)
-uv add <package>          # add a dependency — ask the learner first
+uv run python main.py              # run the program
+uv run mailroom.py subscribers     # print the subscriber report as a command
+uv run python checks.py            # run the tests (must print "All 7 tests passed.")
+uv run pyright                     # type-check (must show 0 errors)
+uv add <package>                   # add a dependency — ask the learner first
 ```
 
 Before any commit: `uv run python main.py` runs, `uv run python checks.py` passes, and
@@ -105,8 +112,9 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
 - File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `checks.py`, which imports
-  from `mailroom.py`. `main.py` is still the program's entry point. Don't add more files without
-  asking the learner.
+  from `mailroom.py`. `main.py` is still the program's entry point. `mailroom.py` can also be run
+  as a command; its command code stays inside `if __name__ == "__main__":` so importing it prints
+  nothing. Don't add more files without asking the learner.
 - Write the test first (in `checks.py`), see it fail, then write the code in `mailroom.py`.
 
 ## 7. Project log and decisions
@@ -126,6 +134,14 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   "24 subscribers" then one `group: count` line per group (groups listed by hand, alphabetical).
   `main.py` now prints that report (the old greeting was removed). `uv run mailroom.py subscribers`
   as a command is not built: it needs `sys.argv`, not yet taught.
+- 2026-12-07 — Independent check: a shell count of `data/subscribers.csv` agreed with Mailroom
+  (24 rows; 8 per group; no empty emails, no `\r`), and a 6-row copy counted 6.
+- 2026-12-07 — Command feature. Learner chose `uv run mailroom.py subscribers` (Option 2) over
+  `main.py subscribers`, so `argv`, `len()` and `__name__` were taught first. Spec, tests first
+  (tests 5–7, saw them fail with `ImportError`): `run_command(words: list[str]) -> str` returns
+  "Usage: uv run mailroom.py subscribers" for no word, the report for `subscribers`, and
+  "Unknown command: <word>" (repeating the typed word) for anything else. The command reads
+  `data/subscribers.csv` relative to the current folder, so run it from the project folder.
 
 ## 8. Git
 

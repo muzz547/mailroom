@@ -12,9 +12,13 @@
 #
 #   subscriber_report(text: str) -> str
 #       The text the program prints: the subscriber total, then one line per group.
+#
+#   run_command(words: list[str]) -> str
+#       Decides what to print from the words typed on the command line (argv).
+#       words[0] is the file name; words[1], if there is one, is the command.
 
 # Bring the functions over from mailroom.py so the tests below can call them.
-from mailroom import read_subscribers, count_emails, count_group, subscriber_report
+from mailroom import read_subscribers, count_emails, count_group, subscriber_report, run_command
 
 
 # --- tests ---
@@ -35,4 +39,13 @@ assert count_group(subscriber_text, "daily-drinkers") == 8
 expected_report: str = "24 subscribers\ndaily-drinkers: 8\ngift-buyers: 8\ntea-curious: 8"
 assert subscriber_report(subscriber_text) == expected_report
 
-print("All 4 tests passed.")
+# Test 5: no command typed (only the file name in the list) prints how to use Mailroom.
+assert run_command(["mailroom.py"]) == "Usage: uv run mailroom.py subscribers"
+
+# Test 6: the "subscribers" command prints the same report as test 4.
+assert run_command(["mailroom.py", "subscribers"]) == expected_report
+
+# Test 7: an unknown command repeats the typed word, so the user can spot their typo.
+assert run_command(["mailroom.py", "subcribers"]) == "Unknown command: subcribers"
+
+print("All 7 tests passed.")

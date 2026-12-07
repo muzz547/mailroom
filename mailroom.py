@@ -1,5 +1,7 @@
 # mailroom.py — the real logic. checks.py tests these functions.
-#
+# It can also be run as a command: uv run mailroom.py subscribers
+from sys import argv
+
 # Column positions in data/subscribers.csv (counting from 0):
 #   0 first_name, 1 last_name, 2 email, 3 group, 4 joined_on, 5 consent
 EMAIL_COLUMN: int = 2
@@ -49,3 +51,22 @@ def subscriber_report(text: str) -> str:
     for group in groups:
         report = report + "\n" + group + ": " + str(count_group(text, group))
     return report
+
+
+def run_command(words: list[str]) -> str:
+    # words[0] is always the file name, so a list of one item means no command was typed.
+    # We count the items instead of comparing the file name, because the file name
+    # changes with how it was typed (e.g. "./mailroom.py").
+    if len(words) == 1:
+        return "Usage: uv run mailroom.py subscribers"
+    elif words[1] == "subscribers":
+        subscriber_text: str = read_subscribers("data/subscribers.csv")
+        return subscriber_report(subscriber_text)
+    else:
+        return "Unknown command: " + words[1]
+
+
+# Only when this file is the one being run (not imported by checks.py or main.py):
+# read the typed words and print the answer.
+if __name__ == "__main__":
+    print(run_command(argv))
