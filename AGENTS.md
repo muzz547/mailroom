@@ -142,6 +142,13 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   "Usage: uv run mailroom.py subscribers" for no word, the report for `subscribers`, and
   "Unknown command: <word>" (repeating the typed word) for anything else. The command reads
   `data/subscribers.csv` relative to the current folder, so run it from the project folder.
+- 2026-12-07 — Independent check re-run after the command feature: all 7 tests pass;
+  `uv run mailroom.py subscribers` agrees with a shell count (24 rows, 8 per group, 6 fields
+  per row, no `\r`); a 6-row copy outside the project (run from its own folder) prints
+  "6 subscribers", 2 per group. Learner explained why expected numbers come before the code:
+  they counted the CSV by hand first, so the test doesn't just copy Mailroom's output. When a
+  test fails, the mistake is in the test's number or the code (or the data changed); recount
+  by hand to decide.
 
 ## 8. Git
 
