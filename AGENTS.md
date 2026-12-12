@@ -85,6 +85,9 @@ each step, and nothing the agent says is accepted without a check (a run or a te
 Teaching rules for agents:
 
 - **Predict before run, every time.** Never show output before the learner predicts.
+- **When something breaks, show the full error first.** Paste the complete error (the whole
+  traceback, exactly as printed) before changing anything: no fix, no edit, no rerun first.
+  The learner reads it and decides what happens next.
 - One small step per turn. Small files, small functions, short examples.
 - When teaching a new concept: explain it in plain words → tiny example → Predict → Run →
   Investigate → a small Modify task → then use it in Mailroom.
