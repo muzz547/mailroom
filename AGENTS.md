@@ -183,6 +183,15 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   stops with `ValueError`; `--since-days` with a non-number stops with `ValueError`;
   `subscribers --since-days` with no number falls back to the full report; the usage message
   still mentions only `subscribers`.
+- 2026-12-12 — Independent check of the dates, no files changed: all 17 tests pass;
+  `next-send` agrees with plain `datetime` (Mailroom's code not used) for run dates 2026-11-20
+  → 2026-12-07, 2026-12-07 → 2027-01-04, and 2026-12-31 → 2027-01-04 (across the year end);
+  an `awk` count of joins from 2026-10-21 to 2026-11-20 gives 7, the same as
+  `subscribers --since-days 30 --run-date 2026-11-20`. `date.today()` is read in one place
+  only, under `if __name__ == "__main__":` in `mailroom.py`. Learner explained why the run
+  date is passed in: if the logic read today itself, test 8 would fail as the date moves on
+  (already 3, not 7, on 2026-12-12); only the main block reads today, so the logic stays
+  testable.
 
 ## 8. Git
 
