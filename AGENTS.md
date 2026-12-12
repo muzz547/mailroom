@@ -42,6 +42,12 @@ Record each decision in section 7 as it is made. Do not invent features.
 > it back correctly ("run its code when run, but skip it when imported"). They skipped writing
 > the `len()` check themselves. Revisit both with a quick predict before relying on them.
 
+> Note: pytest, 2026-12-12. The learner chose to move the checks into pytest without the
+> lesson first ("Just do the move"). The test functions are plain `def` with one `assert`
+> (lesson 13.6), but pytest itself (finding `test_` functions, its pass/fail report, how it
+> explains a failed `assert`) has **not** been taught. Teach it with PRIMM before relying on it,
+> including one test that fails on purpose.
+
 > Note: dates, 2026-12-07/12. The learner predicted `2026-10-20` for 2026-11-20 minus 30 days
 > (real answer `2026-10-21`; they then counted it back correctly: "because October has 31").
 > Every later prediction was right, including `month + 1` giving 13 and the zero-step loop.
@@ -102,19 +108,22 @@ Teaching rules for agents:
 
 - Python **3.15** (pinned in `.python-version`), managed with **uv**.
 - Type checker: **Pyright** in **strict** mode (configured in `pyproject.toml`).
-- Linter (ruff) and test runner (pytest) are **not** set up yet — they arrive with later lessons.
+- Test runner: **pytest** (dev dependency). The tests live in `test_mailroom.py`, one `test_`
+  function per behavior, each named for the behavior it checks. Set up on 2026-12-12 at the
+  learner's request, before lesson 13.11 taught it (see the note in section 2).
+- Linter (ruff) is **not** set up yet — it arrives with a later lesson.
 
 ```bash
 uv run python main.py              # run the program
 uv run mailroom.py subscribers     # print the subscriber report as a command
 uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
 uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
-uv run python checks.py            # run the tests (must print "All 17 tests passed.")
+uv run pytest                      # run the tests (must show "17 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
 
-Before any commit: `uv run python main.py` runs, `uv run python checks.py` passes, and
+Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
 `uv run pyright` shows 0 errors.
 
 ## 6. Code conventions
@@ -127,11 +136,13 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
 - Use `.get(key, default)` when a key may be missing; use `d[key]` only when a missing key
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
-- File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `checks.py`, which imports
-  from `mailroom.py`. `main.py` is still the program's entry point. `mailroom.py` can also be run
+- File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `test_mailroom.py`, which
+  imports from `mailroom.py`. Run pytest from the project folder: the tests read
+  `data/subscribers.csv` by a relative path. `main.py` is still the program's entry point. `mailroom.py` can also be run
   as a command; its command code stays inside `if __name__ == "__main__":` so importing it prints
   nothing. Don't add more files without asking the learner.
-- Write the test first (in `checks.py`), see it fail, then write the code in `mailroom.py`.
+- Write the test first (a new `test_` function in `test_mailroom.py`, named for the behavior it
+  checks), see it fail, then write the code in `mailroom.py`.
 
 ## 7. Project log and decisions
 
@@ -195,6 +206,11 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   date is passed in: if the logic read today itself, test 8 would fail as the date moves on
   (already 3, not 7, on 2026-12-12); only the main block reads today, so the logic stays
   testable.
+- 2026-12-12 — Checks are now tests. Learner asked to move `checks.py` into pytest (one test
+  per behavior, each named for what it checks) and to skip teaching pytest first. Added pytest as
+  a dev dependency; the 17 asserts became 17 `test_` functions in `test_mailroom.py`, same
+  expected values, nothing in `mailroom.py` changed; `checks.py` deleted. `uv run pytest`:
+  17 passed; `uv run pyright`: 0 errors; `main.py` prints the same report.
 
 ## 8. Git
 
