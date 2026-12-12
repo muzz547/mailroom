@@ -28,6 +28,11 @@
 #       words[0] is the file name; words[1], if there is one, is the command.
 #       today is only used when no --run-date was typed. The function never reads
 #       today's date itself, so the tests can hand it any date they like.
+#
+#   check_subject(issue_text: str) -> list[str]
+#       The problems with an issue's first line, `Subject: ...` (docs/email-rules.md, rule 1).
+#       An empty list means the subject is fine. The 50-character limit counts the
+#       subject itself, not the word "Subject:" in front of it.
 
 from datetime import date
 from mailroom import (
@@ -38,6 +43,7 @@ from mailroom import (
     count_joined_since,
     next_send,
     run_command,
+    check_subject,
 )
 
 # The path is relative, so run pytest from the project folder.
@@ -140,3 +146,34 @@ def test_next_send_command_with_run_date_prints_the_date() -> None:
 
 def test_next_send_command_without_run_date_uses_today() -> None:
     assert run_command(["mailroom.py", "next-send"], fixed_today) == "2027-01-04"
+
+
+# --- issue subject (docs/email-rules.md, rule 1) ---
+# The learner chose every case and every answer below. Never change an answer to make a test pass.
+
+preview_line: str = "\nPreview: Your monthly tea box, chosen by our blenders."
+
+
+def test_subject_that_fits_has_no_problems() -> None:
+    assert check_subject("Subject: The Steep Club opens Monday" + preview_line) == []
+
+
+def test_subject_of_exactly_50_characters_has_no_problems() -> None:
+    # 50 characters (the learner's count, agreed by `wc -c`): the limit itself is allowed.
+    assert check_subject("Subject: Your Steep Club box ships on Monday with new teas." + preview_line) == []
+
+
+def test_subject_of_51_characters_is_too_long() -> None:
+    assert check_subject("Subject: Your Steep Club box ships on Monday with fresh teas" + preview_line) == ["Subject is too long"]
+
+
+def test_empty_subject_is_reported_as_empty() -> None:
+    assert check_subject("Subject:" + preview_line) == ["Subject is empty"]
+
+
+def test_subject_of_only_spaces_is_reported_as_empty() -> None:
+    assert check_subject("Subject:     " + preview_line) == ["Subject is empty"]
+
+
+def test_issue_without_a_subject_line_is_reported_as_missing() -> None:
+    assert check_subject("Preview: Your monthly tea box, chosen by our blenders.") == ["Subject is missing"]

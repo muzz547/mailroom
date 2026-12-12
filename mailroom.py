@@ -121,6 +121,29 @@ def run_command(words: list[str], today: date) -> str:
         return "Unknown command: " + words[1]
 
 
+# docs/email-rules.md, rule 1: the subject may be 50 characters or fewer.
+SUBJECT_LIMIT: int = 50
+
+
+def check_subject(issue_text: str) -> list[str]:
+    # Rule 1 says an issue must START with the Subject line, so only the first line counts.
+    first_line: str = issue_text.split("\n")[0]
+    # Splitting "Subject: Hello" on "Subject:" gives ["", " Hello"]. The empty first
+    # piece proves the line starts with "Subject:". A line without it gives one piece.
+    parts: list[str] = first_line.split("Subject:")
+    if len(parts) < 2 or parts[0] != "":
+        return ["Subject is missing"]
+    # .strip() removes the space after the colon, and turns a subject of only spaces into "".
+    subject: str = parts[1].strip()
+    if subject == "":
+        return ["Subject is empty"]
+    # len() of a str is how many characters it has.
+    elif len(subject) > SUBJECT_LIMIT:
+        return ["Subject is too long"]
+    else:
+        return []
+
+
 # Only when this file is the one being run (not imported by checks.py or main.py):
 # read the typed words and print the answer. This is the ONLY place that reads
 # today's date (AGENTS.md rule); everything above has it passed in.

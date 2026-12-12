@@ -118,7 +118,7 @@ uv run python main.py              # run the program
 uv run mailroom.py subscribers     # print the subscriber report as a command
 uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
 uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
-uv run pytest                      # run the tests (must show "17 passed")
+uv run pytest                      # run the tests (must show "23 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
@@ -143,6 +143,9 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
   nothing. Don't add more files without asking the learner.
 - Write the test first (a new `test_` function in `test_mailroom.py`, named for the behavior it
   checks), see it fail, then write the code in `mailroom.py`.
+- **The learner decides the test cases and their expected answers.** Never change an expected
+  answer to make a test pass. If an answer looks wrong, stop and tell the learner why; they
+  decide whether it changes. Only the code changes to make a test pass.
 
 ## 7. Project log and decisions
 
@@ -211,6 +214,17 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
   a dev dependency; the 17 asserts became 17 `test_` functions in `test_mailroom.py`, same
   expected values, nothing in `mailroom.py` changed; `checks.py` deleted. `uv run pytest`:
   17 passed; `uv run pyright`: 0 errors; `main.py` prints the same report.
+- 2026-12-12 — Subject check (rule 1 of `docs/email-rules.md`), tests first. The learner chose
+  the 6 cases and answers: a fitting subject and a 50-character one have no problems; 51
+  characters is "too long"; an empty subject and one of only spaces are "empty"; no Subject line
+  is "missing". Lengths agreed with `wc -c` (50 and 51). Saw the tests fail with `ImportError`,
+  then wrote `check_subject(issue_text) -> list[str]`; no answer changed. 23 passed, pyright 0
+  errors; `issues/issue-01.md` has no subject problems. Choices the agent made, for the learner
+  to confirm: the problem texts ("Subject is missing" / "empty" / "too long"); only the first
+  line counts (rule 1 says "start with"); the 50 counts the subject without "Subject:"; spaces
+  around it are ignored. New in passing: `len()` of a `str` counts characters.
+- 2026-12-12 — Known gaps, not yet decided: `subject:` (lowercase) or a space before `Subject:`
+  is reported as missing; a subject that itself contains "Subject:" is cut off there.
 
 ## 8. Git
 
