@@ -118,7 +118,7 @@ uv run python main.py              # run the program
 uv run mailroom.py subscribers     # print the subscriber report as a command
 uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
 uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
-uv run pytest                      # run the tests (must show "23 passed")
+uv run pytest                      # run the tests (must show "29 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
@@ -223,6 +223,29 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
   to confirm: the problem texts ("Subject is missing" / "empty" / "too long"); only the first
   line counts (rule 1 says "start with"); the 50 counts the subject without "Subject:"; spaces
   around it are ignored. New in passing: `len()` of a `str` counts characters.
+- 2026-12-12 — Rules 2–5 of `docs/email-rules.md`, tests first. The learner chose 5 cases and
+  how many problems each has: `issues/issue-01.md` none; a 91-character preview one; no
+  `{{first_name}}` one; two links (one `http://`) one; no footer and no greeting two. 91 agreed
+  with `wc -m`. Saw them fail with `ImportError`, then wrote `read_issue`, `check_preview`,
+  `check_greeting`, `check_link`, `check_footer` and `check_issue`; no answer changed. 28 passed,
+  pyright 0 errors. Choices the agent made, for the learner to confirm: the problem texts;
+  problems listed in rule order; a footer with either line wrong is one "Footer is missing".
+  New in passing: `+` joins two lists. The `check` command is NOT built: exiting with 1 or 0
+  needs `sys.exit`, not yet taught.
+- 2026-12-12 — Known gaps in rules 2–5, not yet decided: an issue with no link has no problem
+  (rule 4 says exactly one); the sign-off (rule 5) is not checked; an `http://` link is not
+  reported as not https.
+- 2026-12-12 — Independent check, no files changed: 28 passed; issue-01 has no problems; three
+  broken copies outside the project (91-character preview, two links, no footer) each got
+  exactly the right one problem.
+- 2026-12-12 — Learner decided two things the rules file does not say: (1) the footer must be
+  the last two lines, so text after it (a P.S.) counts as "Footer is missing" (the check already
+  does this); (2) `{{first_name}}` only counts as the greeting after the Preview line. Their
+  test for (2): `{{first_name}}` only in the Subject line gives one problem,
+  "Greeting with {{first_name}} is missing".
+- 2026-12-12 — Saw that test fail (`[]` instead of the one problem), then `check_greeting` now
+  skips lines 1 and 2 with a line counter in its `for` loop; no answer changed. 29 passed,
+  pyright 0 errors, issue-01 still has no problems.
 - 2026-12-12 — Known gaps, not yet decided: `subject:` (lowercase) or a space before `Subject:`
   is reported as missing; a subject that itself contains "Subject:" is cut off there.
 

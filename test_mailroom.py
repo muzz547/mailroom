@@ -33,6 +33,13 @@
 #       The problems with an issue's first line, `Subject: ...` (docs/email-rules.md, rule 1).
 #       An empty list means the subject is fine. The 50-character limit counts the
 #       subject itself, not the word "Subject:" in front of it.
+#
+#   read_issue(path: str) -> str
+#       Reads a whole issue file and gives it back as one piece of text.
+#
+#   check_issue(issue_text: str) -> list[str]
+#       Every problem with a whole issue against docs/email-rules.md, one text per problem.
+#       An empty list means the issue follows every rule.
 
 from datetime import date
 from mailroom import (
@@ -44,6 +51,8 @@ from mailroom import (
     next_send,
     run_command,
     check_subject,
+    read_issue,
+    check_issue,
 )
 
 # The path is relative, so run pytest from the project folder.
@@ -177,3 +186,59 @@ def test_subject_of_only_spaces_is_reported_as_empty() -> None:
 
 def test_issue_without_a_subject_line_is_reported_as_missing() -> None:
     assert check_subject("Preview: Your monthly tea box, chosen by our blenders.") == ["Subject is missing"]
+
+
+# --- whole issue (docs/email-rules.md, rules 1 to 5) ---
+# The learner chose every case and how many problems each has. Never change an answer to make a test pass.
+# Each test glues these pieces together, swapping out the one piece it is about.
+
+good_top: str = "Subject: The Steep Club opens Monday\nPreview: Your monthly tea box, chosen by our blenders.\n\n"
+good_greeting: str = "Hi {{first_name}},\n\n"
+no_name_greeting: str = "Hi there,\n\n"
+good_link: str = "[Join The Steep Club](https://kettlebird.example/steep-club)\n\n"
+sign_off: str = "Steep well,\nThe Kettlebird Tea team\n\n"
+good_footer: str = (
+    "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    "Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}\n"
+)
+
+
+def test_issue_01_has_no_problems() -> None:
+    issue_text: str = read_issue("issues/issue-01.md")
+    assert check_issue(issue_text) == []
+
+
+def test_preview_of_91_characters_is_one_problem() -> None:
+    # 91 characters after "Preview: " (counted with `wc -m`); the limit is 90.
+    top: str = (
+        "Subject: The Steep Club opens Monday\n"
+        "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free now\n\n"
+    )
+    issue_text: str = top + good_greeting + good_link + sign_off + good_footer
+    assert check_issue(issue_text) == ["Preview is too long"]
+
+
+def test_no_first_name_in_the_body_is_one_problem() -> None:
+    issue_text: str = good_top + no_name_greeting + good_link + sign_off + good_footer
+    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing"]
+
+
+def test_two_links_is_one_problem_even_when_one_is_http() -> None:
+    second_link: str = "[Read our blog](http://kettlebird.example/blog)\n\n"
+    issue_text: str = good_top + good_greeting + good_link + second_link + sign_off + good_footer
+    assert check_issue(issue_text) == ["More than one link"]
+
+
+def test_no_footer_and_no_greeting_is_two_problems() -> None:
+    issue_text: str = good_top + no_name_greeting + good_link + sign_off
+    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing", "Footer is missing"]
+
+
+def test_first_name_only_in_the_subject_is_not_a_greeting() -> None:
+    # The learner's decision: {{first_name}} only counts after the Preview line.
+    top: str = (
+        "Subject: {{first_name}}, the Steep Club opens\n"
+        "Preview: Your monthly tea box, chosen by our blenders.\n\n"
+    )
+    issue_text: str = top + no_name_greeting + good_link + sign_off + good_footer
+    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing"]
