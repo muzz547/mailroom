@@ -1,11 +1,13 @@
 # mailroom.py — the real logic. checks.py tests these functions.
 # It can also be run as a command: uv run mailroom.py subscribers
 from sys import argv
+from datetime import date, timedelta
 
 # Column positions in data/subscribers.csv (counting from 0):
 #   0 first_name, 1 last_name, 2 email, 3 group, 4 joined_on, 5 consent
 EMAIL_COLUMN: int = 2
 GROUP_COLUMN: int = 3
+JOINED_ON_COLUMN: int = 4
 
 
 def read_subscribers(path: str) -> str:
@@ -53,7 +55,47 @@ def subscriber_report(text: str) -> str:
     return report
 
 
-def run_command(words: list[str]) -> str:
+def count_joined_since(text: str, run_date: date, days: int) -> int:
+    # The run date is passed in, never read here, so a test can pick any date it likes.
+    window_start: date = run_date - timedelta(days=days)
+    lines: list[str] = text.strip().split("\n")
+    joined_count: int = 0
+    for line in lines:
+        fields: list[str] = line.strip().split(",")
+        # The header's joined_on column holds the word "joined_on", which is not a date,
+        # so we skip it before turning the text into a date (it would be a ValueError).
+        if fields[JOINED_ON_COLUMN] != "joined_on":
+            joined_on: date = date.fromisoformat(fields[JOINED_ON_COLUMN])
+            # Both edges count: the first day of the window and the run date itself.
+            # The second half stops anyone who joined after the run date being counted.
+            if joined_on >= window_start and joined_on <= run_date:
+                joined_count = joined_count + 1
+    return joined_count
+
+
+def next_send(run_date: date) -> date:
+    # December's "next month" is January of the next year; adding 1 would give month 13.
+    if run_date.month == 12:
+        send_day: date = date(run_date.year + 1, 1, 1)
+    else:
+        send_day = date(run_date.year, run_date.month + 1, 1)
+    # Step forward until we reach a Monday (weekday 0). If the 1st is already a Monday,
+    # the loop never runs, so we don't skip past it.
+    while send_day.weekday() != 0:
+        send_day = send_day + timedelta(days=1)
+    return send_day
+
+
+def choose_run_date(words: list[str], position: int, today: date) -> date:
+    # "--run-date 2026-11-20" may be typed at this position. If it isn't, use today.
+    # We check the length first, so a missing word never causes an IndexError.
+    if len(words) > position + 1 and words[position] == "--run-date":
+        return date.fromisoformat(words[position + 1])
+    else:
+        return today
+
+
+def run_command(words: list[str], today: date) -> str:
     # words[0] is always the file name, so a list of one item means no command was typed.
     # We count the items instead of comparing the file name, because the file name
     # changes with how it was typed (e.g. "./mailroom.py").
@@ -61,12 +103,26 @@ def run_command(words: list[str]) -> str:
         return "Usage: uv run mailroom.py subscribers"
     elif words[1] == "subscribers":
         subscriber_text: str = read_subscribers("data/subscribers.csv")
-        return subscriber_report(subscriber_text)
+        # "subscribers --since-days 30" puts the number at position 3,
+        # and an optional "--run-date" after it, at position 4.
+        if len(words) >= 4 and words[2] == "--since-days":
+            # argv words are always text, so "30" must become the number 30.
+            days: int = int(words[3])
+            since_run_date: date = choose_run_date(words, 4, today)
+            return str(count_joined_since(subscriber_text, since_run_date, days))
+        else:
+            return subscriber_report(subscriber_text)
+    elif words[1] == "next-send":
+        # "next-send" may be followed by "--run-date" at position 2.
+        send_run_date: date = choose_run_date(words, 2, today)
+        # str() of a date gives the same YYYY-MM-DD text that print() showed.
+        return str(next_send(send_run_date))
     else:
         return "Unknown command: " + words[1]
 
 
 # Only when this file is the one being run (not imported by checks.py or main.py):
-# read the typed words and print the answer.
+# read the typed words and print the answer. This is the ONLY place that reads
+# today's date (AGENTS.md rule); everything above has it passed in.
 if __name__ == "__main__":
-    print(run_command(argv))
+    print(run_command(argv, date.today()))

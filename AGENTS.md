@@ -31,6 +31,7 @@ Record each decision in section 7 as it is made. Do not invent features.
 | 13.7 | Lists and dictionaries | lists, indexing from 0, `dict[str, str]`, records (dict with named fields), missing keys (`KeyError`, `.get()` with a default), `IndexError`, case-sensitive keys, `sorted()` / `.sort()` with `key=lambda ...` and `reverse=True` |
 | Session 2026-12-06 | Reading the subscriber file (ahead of 13.8) | `open(path, encoding="utf-8")` inside `with`, `.read()` (whole file as one `str`), `.strip()`, `.split("\n")` / `.split(",")` into a `list[str]`, `from module import name`, tests written before the code (plain `assert`s in `checks.py`), `NameError` when a name isn't defined yet |
 | Session 2026-12-07 | Command-line words (taught with PRIMM) | `from sys import argv` (a `list[str]`: `argv[0]` is the file name exactly as typed, the rest are the typed words, always text), `len()` of a list, checking the item count instead of the file name, an import runs the whole imported file, `__name__` (`"__main__"` when run, the file name without `.py` when imported), `if __name__ == "__main__":`, `ImportError` when importing a name that doesn't exist yet |
+| Session 2026-12-07/12 | Dates (13.9 basics, taught with PRIMM) | `from datetime import date, timedelta`, `date.fromisoformat("YYYY-MM-DD")`, `timedelta(days=n)`, date minus/plus a `timedelta`, comparing dates (`<`, `<=`, `>=`, earlier is smaller), `.year` / `.month` / `.day`, `date(year, month, day)`, `.weekday()` (Monday is 0), `!=`, a `while` loop that runs zero times, `ValueError` for text that isn't a date (read only the last traceback line), `int("30")`, `str()` of a date, `date.today()` (command line only) |
 
 > Note: the 2026-12-06 concepts were written by the agent at the learner's request ("write it now")
 > and explained afterwards, not taught step by step first. Treat them as **introduced, still
@@ -41,9 +42,16 @@ Record each decision in section 7 as it is made. Do not invent features.
 > it back correctly ("run its code when run, but skip it when imported"). They skipped writing
 > the `len()` check themselves. Revisit both with a quick predict before relying on them.
 
+> Note: dates, 2026-12-07/12. The learner predicted `2026-10-20` for 2026-11-20 minus 30 days
+> (real answer `2026-10-21`; they then counted it back correctly: "because October has 31").
+> Every later prediction was right, including `month + 1` giving 13 and the zero-step loop.
+> They said "I don't know" when asked to plan `next_send` themselves, so the agent explained the
+> plan, then they applied it correctly to two new dates. Next time, ask them to plan a small
+> date function first before explaining.
+
 **Not yet covered (do NOT use without teaching first):**
 13.8 the rest of reading files (invisible characters such as `\r` and the BOM, reading line by line) ·
-13.9 dates (`datetime`) · 13.10 reading tracebacks · 13.11 the full TDG loop, pytest ·
+13.9 the rest of dates (times of day, `datetime` objects, time zones, formatting with `strftime`) · 13.10 reading tracebacks · 13.11 the full TDG loop, pytest ·
 13.12 judgment and red-teaming tests · 13.13 tool comparison · Lab 13 (ruff) ·
 Chapter 14: classes/objects, dataclasses, async · Chapter 15: full testing, PRs, code review.
 Also not covered: imports beyond `from module import name` between our own files, packages,
@@ -96,7 +104,9 @@ Teaching rules for agents:
 ```bash
 uv run python main.py              # run the program
 uv run mailroom.py subscribers     # print the subscriber report as a command
-uv run python checks.py            # run the tests (must print "All 7 tests passed.")
+uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
+uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
+uv run python checks.py            # run the tests (must print "All 17 tests passed.")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
@@ -108,6 +118,9 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
 
 - Type-hint every variable that isn't obvious and every function signature.
 - Money is stored as whole cents (`int`), never `float`.
+- Never read today's date inside the logic. Pass the run date in as a parameter. Only the
+  command line (the code under `if __name__ == "__main__":`) may read today's date, and only
+  when no `--run-date` was typed. This keeps every date answer testable with a fixed date.
 - Use `.get(key, default)` when a key may be missing; use `d[key]` only when a missing key
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
@@ -149,6 +162,27 @@ Before any commit: `uv run python main.py` runs, `uv run python checks.py` passe
   they counted the CSV by hand first, so the test doesn't just copy Mailroom's output. When a
   test fails, the mistake is in the test's number or the code (or the data changed); recount
   by hand to decide.
+- 2026-12-07 — Dates feature specified (not built yet; needs `datetime`, lesson 13.9, taught
+  first). Checks: with run date 2026-11-20, 7 subscribers joined in the last 30 days, and a
+  2026-10-21 join counts (the 30-day window includes its first day). Next send = first Monday
+  of the next month: 2026-12-07 for run date 2026-11-20, 2027-01-04 for 2026-12-07. Commands:
+  `subscribers --since-days 30` and `next-send`, both with an optional `--run-date`. Rule
+  added to section 6: never read today's date inside the logic. Hand check agreed: 7 rows
+  with joined_on from 2026-10-21 to 2026-11-20 (2026-10-20 is just outside); `cal` shows
+  Monday 2026-12-07 and Monday 2027-01-04.
+- 2026-12-12 — Dates feature built, tests first (tests 8–17, saw them fail with `ImportError`).
+  Learner kept the two edge tests (10: a 2026-10-20 join doesn't count; 13: 2027-02-01 is
+  already a Monday, so the loop steps zero times), chose short output (`7`, `2026-12-07`), and
+  agreed to `run_command(words, today)`, so tests 5–7 now pass a fixed today. New functions:
+  `count_joined_since(text, run_date, days)`, `next_send(run_date)`, and
+  `choose_run_date(words, position, today)`. The word order is fixed: `--since-days N` comes
+  before `--run-date`. Independent check: all 17 pass; with today 2026-12-12,
+  `subscribers --since-days 30` prints 3, which matches a shell count of joins from 2026-11-12
+  to 2026-12-12; `next-send` prints 2027-01-04.
+- 2026-12-12 — Known gaps, not yet decided: a bad or empty `joined_on`, or a bad `--run-date`,
+  stops with `ValueError`; `--since-days` with a non-number stops with `ValueError`;
+  `subscribers --since-days` with no number falls back to the full report; the usage message
+  still mentions only `subscribers`.
 
 ## 8. Git
 
