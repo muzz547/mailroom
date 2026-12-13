@@ -118,7 +118,7 @@ uv run python main.py              # run the program
 uv run mailroom.py subscribers     # print the subscriber report as a command
 uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
 uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
-uv run pytest                      # run the tests (must show "29 passed")
+uv run pytest                      # run the tests (must show "30 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
@@ -248,6 +248,14 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
   pyright 0 errors, issue-01 still has no problems.
 - 2026-12-12 — Known gaps, not yet decided: `subject:` (lowercase) or a space before `Subject:`
   is reported as missing; a subject that itself contains "Subject:" is cut off there.
+- 2026-12-13 — Learner decided how lengths are counted: a "character" in the email rules is
+  what Python's `len()` counts (code points), not what a reader sees. So 👍🏽 counts as 2
+  (👍 plus a skin-tone modifier), and "👍🏽 Thanks for joining" is 21, not 20. Bytes (27 for
+  that subject, what `wc -c` counts) are not used; to check a length outside Python use
+  `wc -m` with a UTF-8 locale. New test: a subject a reader sees as 50 characters but `len()`
+  counts as 51 is "too long". It passed on its first run without any code change, because
+  `check_subject` already used `len()`; the test locks the decision in. 30 passed, pyright 0
+  errors.
 
 ## 8. Git
 

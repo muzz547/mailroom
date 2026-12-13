@@ -176,6 +176,14 @@ def test_subject_of_51_characters_is_too_long() -> None:
     assert check_subject("Subject: Your Steep Club box ships on Monday with fresh teas" + preview_line) == ["Subject is too long"]
 
 
+def test_subject_length_counts_like_len_so_an_emoji_with_skin_tone_counts_as_2() -> None:
+    # The learner decided rule 1's 50 characters means what len() counts (code points).
+    # A reader sees 50 characters here, but 👍🏽 is 2 code points (👍 + skin tone 🏽),
+    # so len() counts 51 (agreed by `wc -m` with a UTF-8 locale). Counting what a reader
+    # sees would allow this subject; this test proves the check uses len().
+    assert check_subject("Subject: 👍🏽 Your Steep Club box ships Monday, with new teas." + preview_line) == ["Subject is too long"]
+
+
 def test_empty_subject_is_reported_as_empty() -> None:
     assert check_subject("Subject:" + preview_line) == ["Subject is empty"]
 
