@@ -48,6 +48,13 @@ Record each decision in section 7 as it is made. Do not invent features.
 > explains a failed `assert`) has **not** been taught. Teach it with PRIMM before relying on it,
 > including one test that fails on purpose.
 
+> Note: package, 2026-12-13. At the learner's request the code moved from `mailroom.py` into a
+> package, `src/mailroom/`, with one module per job, and `uv run mailroom` became the command.
+> **Not taught yet:** what a package and `__init__.py` are, `from mailroom.subscribers import ...`
+> (importing from a module inside a package), `[project.scripts]` and `[build-system]` in
+> `pyproject.toml`, and a `main()` function that the `mailroom` command calls. Teach these with
+> PRIMM before relying on them.
+
 > Note: dates, 2026-12-07/12. The learner predicted `2026-10-20` for 2026-11-20 minus 30 days
 > (real answer `2026-10-21`; they then counted it back correctly: "because October has 31").
 > Every later prediction was right, including `month + 1` giving 13 and the zero-step loop.
@@ -114,16 +121,15 @@ Teaching rules for agents:
 - Linter (ruff) is **not** set up yet — it arrives with a later lesson.
 
 ```bash
-uv run python main.py              # run the program
-uv run mailroom.py subscribers     # print the subscriber report as a command
-uv run mailroom.py subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
-uv run mailroom.py next-send [--run-date 2026-11-20]                     # first Monday of next month
+uv run mailroom subscribers        # print the subscriber report
+uv run mailroom subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
+uv run mailroom next-send [--run-date 2026-11-20]                     # first Monday of next month
 uv run pytest                      # run the tests (must show "30 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
 
-Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
+Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, and
 `uv run pyright` shows 0 errors.
 
 ## 6. Code conventions
@@ -131,18 +137,28 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
 - Type-hint every variable that isn't obvious and every function signature.
 - Money is stored as whole cents (`int`), never `float`.
 - Never read today's date inside the logic. Pass the run date in as a parameter. Only the
-  command line (the code under `if __name__ == "__main__":`) may read today's date, and only
+  command line (`main()` in `src/mailroom/commands.py`) may read today's date, and only
   when no `--run-date` was typed. This keeps every date answer testable with a fixed date.
 - Use `.get(key, default)` when a key may be missing; use `d[key]` only when a missing key
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
-- File layout: Mailroom's logic goes in `mailroom.py`; its tests go in `test_mailroom.py`, which
-  imports from `mailroom.py`. Run pytest from the project folder: the tests read
-  `data/subscribers.csv` by a relative path. `main.py` is still the program's entry point. `mailroom.py` can also be run
-  as a command; its command code stays inside `if __name__ == "__main__":` so importing it prints
-  nothing. Don't add more files without asking the learner.
+- File layout: Mailroom is a package in `src/mailroom/`, **one module per job**:
+  - `subscribers.py` — reading `data/subscribers.csv`, counting subscribers, and the dates
+    (`count_joined_since`, `next_send`)
+  - `issue.py` — reading a newsletter issue file
+  - `checks.py` — checking an issue against `docs/email-rules.md`
+  - `commands.py` — the command line (`run_command`, `choose_run_date`, `main`)
+
+  New code goes in the module whose job it is. A new job means a new module: ask the learner
+  first. **Only the commands module prints**; every other module returns values, so importing
+  any module prints nothing and every answer can be tested.
+- `uv run mailroom` calls `main()` in `commands.py` (set in `[project.scripts]` in
+  `pyproject.toml`). The tests go in `test_mailroom.py`, which imports from the modules
+  (`from mailroom.subscribers import ...`). Run pytest and the command from the project folder:
+  both read `data/subscribers.csv` by a relative path. Don't add more files without asking the
+  learner.
 - Write the test first (a new `test_` function in `test_mailroom.py`, named for the behavior it
-  checks), see it fail, then write the code in `mailroom.py`.
+  checks), see it fail, then write the code in the right module in `src/mailroom/`.
 - **The learner decides the test cases and their expected answers.** Never change an expected
   answer to make a test pass. If an answer looks wrong, stop and tell the learner why; they
   decide whether it changes. Only the code changes to make a test pass.
@@ -256,6 +272,18 @@ Before any commit: `uv run python main.py` runs, `uv run pytest` passes, and
   counts as 51 is "too long". It passed on its first run without any code change, because
   `check_subject` already used `len()`; the test locks the decision in. 30 passed, pyright 0
   errors.
+- 2026-12-13 — Package. At the learner's request the code moved, unchanged, from `mailroom.py`
+  into `src/mailroom/` with one module per job: `subscribers.py`, `issue.py`, `checks.py`,
+  `commands.py`. `uv run mailroom` replaces `uv run mailroom.py` and `uv run python main.py`;
+  `main.py` (unused) and `mailroom.py` were deleted. Only the imports changed in
+  `test_mailroom.py`. Rule added to section 6: one module per job; only the commands module
+  prints. 30 passed, pyright 0 errors; `uv run mailroom subscribers`, `--since-days 30
+  --run-date 2026-11-20` (7) and `next-send --run-date 2026-11-20` (2026-12-07) print the same
+  answers as before; importing each module prints nothing.
+- 2026-12-13 — Known leftovers, not yet decided (left alone because this was a move only): the
+  usage message still says "Usage: uv run mailroom.py subscribers" (test 5 expects that exact
+  text, so changing it is the learner's call); the comment at the top of `test_mailroom.py`
+  still says the functions live in `mailroom.py`.
 
 ## 8. Git
 

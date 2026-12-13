@@ -42,18 +42,17 @@
 #       An empty list means the issue follows every rule.
 
 from datetime import date
-from mailroom import (
+from mailroom.subscribers import (
     read_subscribers,
     count_emails,
     count_group,
     subscriber_report,
     count_joined_since,
     next_send,
-    run_command,
-    check_subject,
-    read_issue,
-    check_issue,
 )
+from mailroom.commands import run_command
+from mailroom.checks import check_subject, check_issue
+from mailroom.issue import read_issue
 
 # The path is relative, so run pytest from the project folder.
 subscriber_path: str = "data/subscribers.csv"
