@@ -134,7 +134,12 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
 
 ## 6. Code conventions
 
-- Type-hint every variable that isn't obvious and every function signature.
+- **Every function has type hints**: every parameter and the return type, tests included
+  (`-> None`). Also type-hint every variable that isn't obvious.
+- **Pyright must be clean**: `uv run pyright` shows 0 errors. When pyright reports a wrong
+  type in a call, **fix the call, not the hint**. The signature is the contract (lesson 13.6),
+  so the caller must pass the right type. For example, pass `date(2026, 11, 20)`, not the text
+  `"2026-11-20"`, to a `run_date: date` parameter. Changing a hint is the learner's decision.
 - Money is stored as whole cents (`int`), never `float`.
 - Never read today's date inside the logic. Pass the run date in as a parameter. Only the
   command line (`main()` in `src/mailroom/commands.py`) may read today's date, and only
@@ -284,6 +289,14 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
   usage message still says "Usage: uv run mailroom.py subscribers" (test 5 expects that exact
   text, so changing it is the learner's call); the comment at the top of `test_mailroom.py`
   still says the functions live in `mailroom.py`.
+- 2026-12-13 — Type experiment. The learner had a test call `count_joined_since` with the
+  run date as the text `"2026-11-20"`. They predicted it would fail. pytest stopped with
+  `TypeError` at `run_date - timedelta(...)` in `subscribers.py` (text minus days), before the
+  `== 7` was checked, and pyright flagged the same call without running it. The learner found
+  the stopping line and explained that pyright warns first, "before anything runs". The test was
+  deleted. Rule added to section 6: every function has type hints, pyright must be clean, and a
+  wrong type is fixed in the call, not the hint. All 46 functions already had hints; pyright
+  checks 6 files, 0 errors.
 
 ## 8. Git
 
