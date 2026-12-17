@@ -2,21 +2,29 @@
 # pytest finds every function whose name starts with `test_` and runs it.
 # Each test checks one behavior, and its name says which one.
 #
-# The functions live in mailroom.py. Their signatures are the contract:
+# The functions and classes live in src/mailroom/. Their signatures are the contract:
 #
-#   read_subscribers(path: str) -> str
-#       Reads the whole subscriber file and gives it back as one piece of text.
+#   Subscriber (a dataclass)
+#       One subscriber: first_name, last_name, email, group, joined_on (a date), consent.
 #
-#   count_emails(text: str) -> int
-#       How many subscriber emails are in the text (the header row is not a subscriber).
+#   Issue(text: str) (a class)
+#       One newsletter issue: subject, preview, body, links.
+#       subject and preview are None when their line is missing, "" when it is empty.
+#       personalize(first_name: str) -> Issue gives back a new issue with the name filled in.
 #
-#   count_group(text: str, group: str) -> int
-#       How many subscriber rows belong to the given group, e.g. "daily-drinkers".
+#   read_subscribers(path: str) -> list[Subscriber]
+#       Reads the whole subscriber file and gives back one Subscriber per row (no header).
 #
-#   subscriber_report(text: str) -> str
+#   count_emails(subscribers: list[Subscriber]) -> int
+#       How many of the subscribers have an email.
+#
+#   count_group(subscribers: list[Subscriber], group: str) -> int
+#       How many subscribers belong to the given group, e.g. "daily-drinkers".
+#
+#   subscriber_report(subscribers: list[Subscriber]) -> str
 #       The text the program prints: the subscriber total, then one line per group.
 #
-#   count_joined_since(text: str, run_date: date, days: int) -> int
+#   count_joined_since(subscribers: list[Subscriber], run_date: date, days: int) -> int
 #       How many subscribers joined in the last `days` days, counting back from run_date.
 #       The window includes its first day (run_date minus days) and run_date itself.
 #
@@ -29,20 +37,21 @@
 #       today is only used when no --run-date was typed. The function never reads
 #       today's date itself, so the tests can hand it any date they like.
 #
-#   check_subject(issue_text: str) -> list[str]
+#   check_subject(issue: Issue) -> list[str]
 #       The problems with an issue's first line, `Subject: ...` (docs/email-rules.md, rule 1).
 #       An empty list means the subject is fine. The 50-character limit counts the
 #       subject itself, not the word "Subject:" in front of it.
 #
-#   read_issue(path: str) -> str
-#       Reads a whole issue file and gives it back as one piece of text.
+#   read_issue(path: str) -> Issue
+#       Reads a whole issue file and gives it back as an Issue.
 #
-#   check_issue(issue_text: str) -> list[str]
+#   check_issue(issue: Issue) -> list[str]
 #       Every problem with a whole issue against docs/email-rules.md, one text per problem.
 #       An empty list means the issue follows every rule.
 
 from datetime import date
 from mailroom.subscribers import (
+    Subscriber,
     read_subscribers,
     count_emails,
     count_group,
@@ -52,11 +61,11 @@ from mailroom.subscribers import (
 )
 from mailroom.commands import run_command
 from mailroom.checks import check_subject, check_issue
-from mailroom.issue import read_issue
+from mailroom.issue import Issue, read_issue
 
 # The path is relative, so run pytest from the project folder.
 subscriber_path: str = "data/subscribers.csv"
-subscriber_text: str = read_subscribers(subscriber_path)
+all_subscribers: list[Subscriber] = read_subscribers(subscriber_path)
 
 # A fixed "today" for the command tests, so they give the same answer on every day we run them.
 fixed_today: date = date(2026, 12, 7)
@@ -67,26 +76,24 @@ far_future: date = date(2030, 1, 1)
 # Written by hand from the data file, not copied from the code. "\n" starts a new line.
 expected_report: str = "24 subscribers\ndaily-drinkers: 8\ngift-buyers: 8\ntea-curious: 8"
 
-header: str = "first_name,last_name,email,group,joined_on,consent"
-
 
 # --- reading and counting ---
 
-def test_reading_the_file_gives_text() -> None:
-    # Text (a str), not a list or a number.
-    assert type(subscriber_text) == str
+def test_reading_the_file_gives_subscriber_objects() -> None:
+    # Subscriber objects, not raw text or raw rows.
+    assert type(all_subscribers[0]) == Subscriber
 
 
 def test_counts_24_subscriber_emails() -> None:
-    assert count_emails(subscriber_text) == 24
+    assert count_emails(all_subscribers) == 24
 
 
 def test_counts_8_daily_drinkers() -> None:
-    assert count_group(subscriber_text, "daily-drinkers") == 8
+    assert count_group(all_subscribers, "daily-drinkers") == 8
 
 
 def test_report_lists_total_then_each_group_count() -> None:
-    assert subscriber_report(subscriber_text) == expected_report
+    assert subscriber_report(all_subscribers) == expected_report
 
 
 # --- commands ---
@@ -109,18 +116,22 @@ def test_unknown_command_repeats_the_typed_word() -> None:
 
 def test_counts_7_joined_in_the_30_days_before_2026_11_20() -> None:
     # Counted by hand: 7 subscribers joined from 2026-10-21 to 2026-11-20.
-    assert count_joined_since(subscriber_text, date(2026, 11, 20), 30) == 7
+    assert count_joined_since(all_subscribers, date(2026, 11, 20), 30) == 7
 
 
 def test_join_on_the_first_day_of_the_window_counts() -> None:
     # 2026-11-20 minus 30 days is 2026-10-21.
-    first_day_text: str = header + "\nAmara,Diallo,amara@example.com,tea-curious,2026-10-21,waitlist form"
-    assert count_joined_since(first_day_text, date(2026, 11, 20), 30) == 1
+    amara: Subscriber = Subscriber(
+        "Amara", "Diallo", "amara@example.com", "tea-curious", date(2026, 10, 21), "waitlist form"
+    )
+    assert count_joined_since([amara], date(2026, 11, 20), 30) == 1
 
 
 def test_join_one_day_before_the_window_does_not_count() -> None:
-    day_before_text: str = header + "\nHiroshi,Tanaka,hiroshi@example.com,daily-drinkers,2026-10-20,waitlist form"
-    assert count_joined_since(day_before_text, date(2026, 11, 20), 30) == 0
+    hiroshi: Subscriber = Subscriber(
+        "Hiroshi", "Tanaka", "hiroshi@example.com", "daily-drinkers", date(2026, 10, 20), "waitlist form"
+    )
+    assert count_joined_since([hiroshi], date(2026, 11, 20), 30) == 0
 
 
 def test_next_send_is_first_monday_of_next_month() -> None:
@@ -163,16 +174,16 @@ preview_line: str = "\nPreview: Your monthly tea box, chosen by our blenders."
 
 
 def test_subject_that_fits_has_no_problems() -> None:
-    assert check_subject("Subject: The Steep Club opens Monday" + preview_line) == []
+    assert check_subject(Issue("Subject: The Steep Club opens Monday" + preview_line)) == []
 
 
 def test_subject_of_exactly_50_characters_has_no_problems() -> None:
     # 50 characters (the learner's count, agreed by `wc -c`): the limit itself is allowed.
-    assert check_subject("Subject: Your Steep Club box ships on Monday with new teas." + preview_line) == []
+    assert check_subject(Issue("Subject: Your Steep Club box ships on Monday with new teas." + preview_line)) == []
 
 
 def test_subject_of_51_characters_is_too_long() -> None:
-    assert check_subject("Subject: Your Steep Club box ships on Monday with fresh teas" + preview_line) == ["Subject is too long"]
+    assert check_subject(Issue("Subject: Your Steep Club box ships on Monday with fresh teas" + preview_line)) == ["Subject is too long"]
 
 
 def test_subject_length_counts_like_len_so_an_emoji_with_skin_tone_counts_as_2() -> None:
@@ -180,19 +191,19 @@ def test_subject_length_counts_like_len_so_an_emoji_with_skin_tone_counts_as_2()
     # A reader sees 50 characters here, but 👍🏽 is 2 code points (👍 + skin tone 🏽),
     # so len() counts 51 (agreed by `wc -m` with a UTF-8 locale). Counting what a reader
     # sees would allow this subject; this test proves the check uses len().
-    assert check_subject("Subject: 👍🏽 Your Steep Club box ships Monday, with new teas." + preview_line) == ["Subject is too long"]
+    assert check_subject(Issue("Subject: 👍🏽 Your Steep Club box ships Monday, with new teas." + preview_line)) == ["Subject is too long"]
 
 
 def test_empty_subject_is_reported_as_empty() -> None:
-    assert check_subject("Subject:" + preview_line) == ["Subject is empty"]
+    assert check_subject(Issue("Subject:" + preview_line)) == ["Subject is empty"]
 
 
 def test_subject_of_only_spaces_is_reported_as_empty() -> None:
-    assert check_subject("Subject:     " + preview_line) == ["Subject is empty"]
+    assert check_subject(Issue("Subject:     " + preview_line)) == ["Subject is empty"]
 
 
 def test_issue_without_a_subject_line_is_reported_as_missing() -> None:
-    assert check_subject("Preview: Your monthly tea box, chosen by our blenders.") == ["Subject is missing"]
+    assert check_subject(Issue("Preview: Your monthly tea box, chosen by our blenders.")) == ["Subject is missing"]
 
 
 # --- whole issue (docs/email-rules.md, rules 1 to 5) ---
@@ -211,8 +222,8 @@ good_footer: str = (
 
 
 def test_issue_01_has_no_problems() -> None:
-    issue_text: str = read_issue("issues/issue-01.md")
-    assert check_issue(issue_text) == []
+    issue: Issue = read_issue("issues/issue-01.md")
+    assert check_issue(issue) == []
 
 
 def test_preview_of_91_characters_is_one_problem() -> None:
@@ -221,24 +232,24 @@ def test_preview_of_91_characters_is_one_problem() -> None:
         "Subject: The Steep Club opens Monday\n"
         "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free now\n\n"
     )
-    issue_text: str = top + good_greeting + good_link + sign_off + good_footer
-    assert check_issue(issue_text) == ["Preview is too long"]
+    issue: Issue = Issue(top + good_greeting + good_link + sign_off + good_footer)
+    assert check_issue(issue) == ["Preview is too long"]
 
 
 def test_no_first_name_in_the_body_is_one_problem() -> None:
-    issue_text: str = good_top + no_name_greeting + good_link + sign_off + good_footer
-    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing"]
+    issue: Issue = Issue(good_top + no_name_greeting + good_link + sign_off + good_footer)
+    assert check_issue(issue) == ["Greeting with {{first_name}} is missing"]
 
 
 def test_two_links_is_one_problem_even_when_one_is_http() -> None:
     second_link: str = "[Read our blog](http://kettlebird.example/blog)\n\n"
-    issue_text: str = good_top + good_greeting + good_link + second_link + sign_off + good_footer
-    assert check_issue(issue_text) == ["More than one link"]
+    issue: Issue = Issue(good_top + good_greeting + good_link + second_link + sign_off + good_footer)
+    assert check_issue(issue) == ["More than one link"]
 
 
 def test_no_footer_and_no_greeting_is_two_problems() -> None:
-    issue_text: str = good_top + no_name_greeting + good_link + sign_off
-    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing", "Footer is missing"]
+    issue: Issue = Issue(good_top + no_name_greeting + good_link + sign_off)
+    assert check_issue(issue) == ["Greeting with {{first_name}} is missing", "Footer is missing"]
 
 
 def test_first_name_only_in_the_subject_is_not_a_greeting() -> None:
@@ -247,5 +258,23 @@ def test_first_name_only_in_the_subject_is_not_a_greeting() -> None:
         "Subject: {{first_name}}, the Steep Club opens\n"
         "Preview: Your monthly tea box, chosen by our blenders.\n\n"
     )
-    issue_text: str = top + no_name_greeting + good_link + sign_off + good_footer
-    assert check_issue(issue_text) == ["Greeting with {{first_name}} is missing"]
+    issue: Issue = Issue(top + no_name_greeting + good_link + sign_off + good_footer)
+    assert check_issue(issue) == ["Greeting with {{first_name}} is missing"]
+
+
+# --- the Issue object ---
+# The learner chose these cases and answers. Never change an answer to make a test pass.
+
+def test_issue_01_has_one_link() -> None:
+    issue: Issue = read_issue("issues/issue-01.md")
+    assert issue.links == ["https://kettlebird.example/steep-club"]
+
+
+def test_personalize_puts_the_name_where_first_name_was() -> None:
+    issue: Issue = read_issue("issues/issue-01.md").personalize("Ayesha")
+    assert "Hi Ayesha," in issue.body and "{{first_name}}" not in issue.body
+
+
+def test_personalize_leaves_the_unsubscribe_url_as_it_is() -> None:
+    issue: Issue = read_issue("issues/issue-01.md").personalize("Ayesha")
+    assert "Unsubscribe: {{unsubscribe_url}}" in issue.body

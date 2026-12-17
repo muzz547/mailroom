@@ -32,6 +32,8 @@ Record each decision in section 7 as it is made. Do not invent features.
 | Session 2026-12-06 | Reading the subscriber file (ahead of 13.8) | `open(path, encoding="utf-8")` inside `with`, `.read()` (whole file as one `str`), `.strip()`, `.split("\n")` / `.split(",")` into a `list[str]`, `from module import name`, tests written before the code (plain `assert`s in `checks.py`), `NameError` when a name isn't defined yet |
 | Session 2026-12-07 | Command-line words (taught with PRIMM) | `from sys import argv` (a `list[str]`: `argv[0]` is the file name exactly as typed, the rest are the typed words, always text), `len()` of a list, checking the item count instead of the file name, an import runs the whole imported file, `__name__` (`"__main__"` when run, the file name without `.py` when imported), `if __name__ == "__main__":`, `ImportError` when importing a name that doesn't exist yet |
 | Session 2026-12-07/12 | Dates (13.9 basics, taught with PRIMM) | `from datetime import date, timedelta`, `date.fromisoformat("YYYY-MM-DD")`, `timedelta(days=n)`, date minus/plus a `timedelta`, comparing dates (`<`, `<=`, `>=`, earlier is smaller), `.year` / `.month` / `.day`, `date(year, month, day)`, `.weekday()` (Monday is 0), `!=`, a `while` loop that runs zero times, `ValueError` for text that isn't a date (read only the last traceback line), `int("30")`, `str()` of a date, `date.today()` (command line only) |
+| Session 2026-12-17 | Dataclasses (ahead of Chapter 14, taught with PRIMM) | `from dataclasses import dataclass`, `@dataclass` on a `class` with typed fields (the class is the blank form, an object is one filled-in form), making an object by position (`Tea("Assam", 900)`), reading and changing a field with a dot (`first.price_cents`), objects are separate (changing one leaves the other alone), field types are not checked when the object is made (a wrong type breaks later; pyright flags the call), a missing value is a `TypeError` at once, `subscriber.group` instead of `fields[3]` |
+| Session 2026-12-17 | Plain classes: the `Issue` class (taught with PRIMM) | `class` with `def __init__(self, ...) -> None` written by hand, `self` (the new object, passed automatically), `self.name = value` fills a box, `__init__` can do work first (split, `int()`), a traceback with two parts (read from the bottom up), `str \| None` (either text or `None`), `is None` (use `is` for `None`, `==` for the rest), checking `is None` before using the value (pyright flags `len()` of a value that may be `None`), methods (a function in a class, called with a dot, gets `self`), `.replace(old, new)` gives back a copy, a method that returns a new object leaves the original unchanged |
 
 > Note: the 2026-12-06 concepts were written by the agent at the learner's request ("write it now")
 > and explained afterwards, not taught step by step first. Treat them as **introduced, still
@@ -61,6 +63,26 @@ Record each decision in section 7 as it is made. Do not invent features.
 > They said "I don't know" when asked to plan `next_send` themselves, so the agent explained the
 > plan, then they applied it correctly to two new dates. Next time, ask them to plan a small
 > date function first before explaining.
+
+> Note: objects, 2026-12-17. At the learner's request, rows became a `Subscriber` dataclass and
+> issue text became an `Issue` class, ahead of Chapter 14. Dataclasses and the `Issue` class were then
+> taught (see the table). **Still not taught:** `.append()` (used in `read_subscribers` and
+> `find_links`), what the `@` decorator itself does, and `repr()` (used once in a lesson to show
+> quotes). Teach these with PRIMM before relying on them.
+
+> Note: dataclasses, 2026-12-17. The learner predicted every run correctly (confidence 4 each),
+> including the `TypeError` for a missing field and that pyright flags it. They answered "why"
+> questions briefly but correctly ("position", "later, line 8"). For Make they asked the agent to
+> pick the spec (a practice `Send`), then chose its new field (`subject: str`) and wrote the value
+> with quotes. They asked for the explain-back to be explained to them, then answered a smaller
+> check correctly. Next time, ask for a short explain-back again before explaining.
+
+> Note: the Issue class, 2026-12-17. The learner predicted every run correctly (`__init__` with
+> `self` passed automatically; `IndexError` at `parts[1]` that pyright can't see; `"Hello"`, `""`,
+> `None` from `read_label`; pyright and `TypeError` when the `is None` check is removed). For the
+> `personalize` prediction they asked for an explanation instead, then predicted a chained
+> `personalize("Tom").personalize("Ayesha")` correctly ("Hi Tom", no placeholder left). Twice
+> today they asked to be told instead of answering a "why" question: keep those questions short.
 
 **Not yet covered (do NOT use without teaching first):**
 13.8 the rest of reading files (invisible characters such as `\r` and the BOM, reading line by line) ·
@@ -124,7 +146,7 @@ Teaching rules for agents:
 uv run mailroom subscribers        # print the subscriber report
 uv run mailroom subscribers --since-days 30 [--run-date 2026-11-20]   # count recent joiners
 uv run mailroom next-send [--run-date 2026-11-20]                     # first Monday of next month
-uv run pytest                      # run the tests (must show "30 passed")
+uv run pytest                      # run the tests (must show "33 passed")
 uv run pyright                     # type-check (must show 0 errors)
 uv add <package>                   # add a dependency — ask the learner first
 ```
@@ -140,6 +162,10 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
   type in a call, **fix the call, not the hint**. The signature is the contract (lesson 13.6),
   so the caller must pass the right type. For example, pass `date(2026, 11, 20)`, not the text
   `"2026-11-20"`, to a `run_date: date` parameter. Changing a hint is the learner's decision.
+- **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Raw text is only
+  handled where an object is made: `read_subscribers` for rows, and `Issue(text)` (called by
+  `read_issue`) for issues. Every other function takes a `Subscriber`, a `list[Subscriber]` or an
+  `Issue`, and uses names like `subscriber.email` and `issue.links`.
 - Money is stored as whole cents (`int`), never `float`.
 - Never read today's date inside the logic. Pass the run date in as a parameter. Only the
   command line (`main()` in `src/mailroom/commands.py`) may read today's date, and only
@@ -148,9 +174,9 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
   should be an error — and say which one you chose and why.
 - Names are plain English (`parcel_count`, not `pc`). Comments explain *why*, not *what*.
 - File layout: Mailroom is a package in `src/mailroom/`, **one module per job**:
-  - `subscribers.py` — reading `data/subscribers.csv`, counting subscribers, and the dates
+  - `subscribers.py` — the `Subscriber` dataclass, reading `data/subscribers.csv`, counting subscribers, and the dates
     (`count_joined_since`, `next_send`)
-  - `issue.py` — reading a newsletter issue file
+  - `issue.py` — the `Issue` class, and reading a newsletter issue file into one
   - `checks.py` — checking an issue against `docs/email-rules.md`
   - `commands.py` — the command line (`run_command`, `choose_run_date`, `main`)
 
@@ -297,6 +323,24 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
   deleted. Rule added to section 6: every function has type hints, pyright must be clean, and a
   wrong type is fixed in the call, not the hint. All 46 functions already had hints; pyright
   checks 6 files, 0 errors.
+- 2026-12-17 — Objects, tests first. `Subscriber` is a dataclass (the six columns; `joined_on` is
+  a `date`); `Issue` is a class with `subject`, `preview`, `body`, `links` and
+  `personalize(first_name)`. `read_subscribers` returns `list[Subscriber]`, `read_issue` returns an
+  `Issue`, and every count and check takes those objects. The learner chose the new cases:
+  `issues/issue-01.md` has one link, `https://kettlebird.example/steep-club`; `personalize("Ayesha")`
+  fills in `{{first_name}}` and leaves `{{unsubscribe_url}}` (3 tests). Saw them fail with
+  `ImportError`. One old test had to change because the request contradicts it: "reading the file
+  gives text (`str`)" is now "gives `Subscriber` objects". Every other expected answer is the same.
+  33 passed, pyright 0 errors; old and new `check_issue` agreed on 165 variations of issue-01.
+- 2026-12-17 — Choices the agent made, for the learner to confirm: `personalize` returns a new
+  `Issue` and leaves the original alone; it also fills in `{{first_name}}` in the subject and
+  preview; `subject` / `preview` are `None` when the line is missing and `""` when it is empty;
+  `links` holds every link, `http://` ones too.
+- 2026-12-17 — Known gap, not yet decided: every row is now turned into a `Subscriber` when the
+  file is read, so one bad `joined_on` stops every `subscribers` command with `ValueError` (before,
+  only `--since-days`), and a row with no consent column stops with `IndexError`.
+- 2026-12-17 — The old comment at the top of `test_mailroom.py` (leftover from 2026-12-13) is
+  fixed; the usage message still says `mailroom.py`.
 
 ## 8. Git
 

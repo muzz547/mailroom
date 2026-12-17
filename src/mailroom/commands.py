@@ -2,7 +2,13 @@
 # This is the only module that prints.
 from sys import argv
 from datetime import date
-from mailroom.subscribers import read_subscribers, subscriber_report, count_joined_since, next_send
+from mailroom.subscribers import (
+    Subscriber,
+    read_subscribers,
+    subscriber_report,
+    count_joined_since,
+    next_send,
+)
 
 
 def choose_run_date(words: list[str], position: int, today: date) -> date:
@@ -21,16 +27,16 @@ def run_command(words: list[str], today: date) -> str:
     if len(words) == 1:
         return "Usage: uv run mailroom.py subscribers"
     elif words[1] == "subscribers":
-        subscriber_text: str = read_subscribers("data/subscribers.csv")
+        subscribers: list[Subscriber] = read_subscribers("data/subscribers.csv")
         # "subscribers --since-days 30" puts the number at position 3,
         # and an optional "--run-date" after it, at position 4.
         if len(words) >= 4 and words[2] == "--since-days":
             # argv words are always text, so "30" must become the number 30.
             days: int = int(words[3])
             since_run_date: date = choose_run_date(words, 4, today)
-            return str(count_joined_since(subscriber_text, since_run_date, days))
+            return str(count_joined_since(subscribers, since_run_date, days))
         else:
-            return subscriber_report(subscriber_text)
+            return subscriber_report(subscribers)
     elif words[1] == "next-send":
         # "next-send" may be followed by "--run-date" at position 2.
         send_run_date: date = choose_run_date(words, 2, today)
