@@ -84,6 +84,13 @@ Record each decision in section 7 as it is made. Do not invent features.
 > `personalize("Tom").personalize("Ayesha")` correctly ("Hi Tom", no placeholder left). Twice
 > today they asked to be told instead of answering a "why" question: keep those questions short.
 
+> Note: class vs dictionary, 2026-12-17. Asked two quick questions, one at a time, the learner
+> answered both correctly and briefly, with no help: (1) a misspelled field (`subscriber.emial`)
+> is caught by pyright, before running, only in the class version (a `dict[str, str]` takes any
+> key, so `"emial"` is only found at run time as a `KeyError`); (2) a method keeps the data and
+> the work on it together ("the issue can fill in its own name"). The agent added that `self` is
+> always a real `Issue`, so pyright knows its fields exist. Short, single questions worked well.
+
 **Not yet covered (do NOT use without teaching first):**
 13.8 the rest of reading files (invisible characters such as `\r` and the BOM, reading line by line) ·
 13.9 the rest of dates (times of day, `datetime` objects, time zones, formatting with `strftime`) · 13.10 reading tracebacks · 13.11 the full TDG loop, pytest ·
@@ -341,6 +348,13 @@ Before any commit: `uv run mailroom subscribers` runs, `uv run pytest` passes, a
   only `--since-days`), and a row with no consent column stops with `IndexError`.
 - 2026-12-17 — The old comment at the top of `test_mailroom.py` (leftover from 2026-12-13) is
   fixed; the usage message still says `mailroom.py`.
+- 2026-12-17 — Class check, no code changed: 33 passed, pyright 0 errors; no `row["..."]` or
+  `.get(` lookups anywhere; only `read_subscribers` reads fields by position (`fields[EMAIL_COLUMN]`).
+  Made a `Subscriber` and an `Issue` from the real files: the `Subscriber` prints every field (the
+  dataclass writes that), but the `Issue` prints only `<mailroom.issue.Issue object at 0x...>`
+  (a plain class doesn't). `personalize("Ayesha")` filled in `{{first_name}}`, left
+  `{{unsubscribe_url}}`, and left the original unchanged. Not decided: whether `Issue` should
+  print its fields.
 
 ## 8. Git
 
